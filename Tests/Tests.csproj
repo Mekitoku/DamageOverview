@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Plain console program: dotnet run (Tests), exit code 0 = passed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net472</TargetFramework>
+    <LangVersion>14</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\ClientPlugin\DamageReport.cs" />
+    <Compile Include="..\ClientPlugin\Settings.cs" />
+  </ItemGroup>
+</Project>
