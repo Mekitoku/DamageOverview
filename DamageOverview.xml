@@ -14,10 +14,11 @@
 - Orange: still there, but too damaged to work
 - Yellow: damaged, with the remaining integrity
 - Armor is only counted, in the last line
+- The components that are missing for the repair are added up below the damage or beside it
 - Blocks that you grind down are not listed, rebuilt blocks leave the list
 - On foot the list stays visible near the ship, for repairs
 
-Scroll Lock turns the list on and off, Shift + Scroll Lock forgets the destroyed blocks. The key can be changed in DamageOverview.cfg in the SpaceEngineers folder in AppData.
+Scroll Lock turns the list on and off, Shift + Scroll Lock forgets the destroyed blocks. The key can be changed and the components can be hidden in DamageOverview.cfg in the SpaceEngineers folder in AppData.
 
 Destroyed blocks are known from the moment you first sat in the ship. Client side only, nothing is changed on the blocks or the server.</Description>
 
@@ -26,5 +27,5 @@ Destroyed blocks are known from the moment you first sat in the ship. Client sid
   </SourceDirectories>
   <Runtimes>CLR</Runtimes>
 
-  <Commit>dbc1f91a1a0d68190b5e0e1e71d3e5043ace6b79</Commit>
+  <Commit>81af41bebde1c665742473f61301e9b594bbe6e6</Commit>
 </PluginData>
