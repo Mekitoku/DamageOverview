@@ -14,7 +14,7 @@
 - Orange: still there, but too damaged to work
 - Yellow: damaged, with the remaining integrity
 - Armor is only counted, in the last line
-- The components that are missing for the repair are added up below the damage or beside it
+- The components for the repair are added up below the damage or beside it, with the amount that you and the ship have
 - Blocks that you grind down are not listed, rebuilt blocks leave the list
 - On foot the list stays visible near the ship, for repairs
 
@@ -27,5 +27,5 @@ Destroyed blocks are known from the moment you first sat in the ship. Client sid
   </SourceDirectories>
   <Runtimes>CLR</Runtimes>
 
-  <Commit>81af41bebde1c665742473f61301e9b594bbe6e6</Commit>
+  <Commit>234b121ae98b0d671ac7ae0dfa996acffca3ef58</Commit>
 </PluginData>
