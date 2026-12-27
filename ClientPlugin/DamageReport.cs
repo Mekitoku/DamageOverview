@@ -26,13 +26,23 @@ namespace DamageOverview
         public int Count;
     }
 
+    public class MaterialRow
+    {
+        public string Name;
+        public int Needed;
+        /// <summary>What the player and the ship have, can be more than needed.</summary>
+        public int Available;
+
+        public int Missing => Math.Max(0, Needed - Available);
+    }
+
     /// <summary>Collects damaged blocks and turns them into a short list. Knows nothing about the game.</summary>
     public class DamageReport
     {
         private readonly Dictionary<Tuple<string, DamageState>, DamageRow> _rows =
             new Dictionary<Tuple<string, DamageState>, DamageRow>();
 
-        private readonly Dictionary<string, int> _materials = new Dictionary<string, int>();
+        private readonly Dictionary<string, MaterialRow> _materials = new Dictionary<string, MaterialRow>();
         private readonly int[] _blocks = new int[4];
         private readonly int[] _armor = new int[4];
 
@@ -76,20 +86,23 @@ namespace DamageOverview
                 .ToList();
         }
 
-        public void AddMaterial(string name, int count)
+        public void AddMaterial(string name, int needed, int available)
         {
-            if (count <= 0)
+            if (needed <= 0)
                 return;
-            _materials.TryGetValue(name, out int before);
-            _materials[name] = before + count;
+            if (!_materials.TryGetValue(name, out MaterialRow row))
+                _materials.Add(name, row = new MaterialRow { Name = name });
+            row.Needed += needed;
+            row.Available += available;
         }
 
-        /// <summary>The components for the repair, the biggest amount first.</summary>
-        public List<KeyValuePair<string, int>> GetMaterials()
+        /// <summary>The components for the repair, those with the biggest missing amount first.</summary>
+        public List<MaterialRow> GetMaterials()
         {
-            return _materials
-                .OrderByDescending(material => material.Value)
-                .ThenBy(material => material.Key, StringComparer.CurrentCultureIgnoreCase)
+            return _materials.Values
+                .OrderByDescending(row => row.Missing)
+                .ThenByDescending(row => row.Needed)
+                .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
         }
 

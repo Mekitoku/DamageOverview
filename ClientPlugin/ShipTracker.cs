@@ -2,7 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using Sandbox.Definitions;
+using Sandbox.Game;
 using Sandbox.Game.Entities;
+using Sandbox.Game.Entities.Character;
 using Sandbox.Game.Entities.Cube;
 using VRage.Game;
 using VRageMath;
@@ -38,6 +40,7 @@ namespace DamageOverview
 
         // Components for the repair by subtype, and the blocks that are already part of it.
         private readonly Dictionary<string, int> _missing = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _available = new Dictionary<string, int>();
         private readonly Dictionary<string, int> _missingInBlock = new Dictionary<string, int>();
         private readonly HashSet<MySlimBlock> _rebuilding = new HashSet<MySlimBlock>();
 
@@ -110,7 +113,8 @@ namespace DamageOverview
             _lost.Clear();
         }
 
-        public DamageReport CreateReport()
+        /// <param name="character">Its inventory counts as available, can be null.</param>
+        public DamageReport CreateReport(MyCharacter character)
         {
             UpdateGrids();
             UpdateLost();
@@ -140,9 +144,61 @@ namespace DamageOverview
                 }
             }
 
+            UpdateAvailable(character);
             foreach (KeyValuePair<string, int> pair in _missing)
-                report.AddMaterial(GetComponentName(pair.Key), pair.Value);
+            {
+                _available.TryGetValue(pair.Key, out int available);
+                report.AddMaterial(GetComponentName(pair.Key), pair.Value, available);
+            }
             return report;
+        }
+
+        /// <summary>
+        /// Counts the components of the player and the ship. On a client of a server the content of the
+        /// ship can be old: the server only sends it while the player has the terminal open.
+        /// </summary>
+        private void UpdateAvailable(MyCharacter character)
+        {
+            _available.Clear();
+            if (_missing.Count == 0)
+                return;
+
+            if (!IsGone(character))
+                AddAvailable(character);
+            foreach (MyCubeGrid grid in _grids)
+            {
+                if (IsGone(grid))
+                    continue;
+
+                // Components in containers of other players can not be used for the repair.
+                foreach (MyCubeBlock block in grid.Inventories)
+                {
+                    if (!(block is MyTerminalBlock terminal) || terminal.HasLocalPlayerAccess())
+                        AddAvailable(block);
+                }
+            }
+        }
+
+        private void AddAvailable(VRage.Game.Entity.MyEntity owner)
+        {
+            for (int i = 0; i < owner.InventoryCount; i++)
+            {
+                MyInventory inventory = owner.GetInventory(i) as MyInventory;
+                if (inventory == null)
+                    continue;
+
+                foreach (var item in inventory.GetItems())
+                {
+                    if (!(item.Content is MyObjectBuilder_Component component))
+                        continue;
+
+                    string subtype = component.SubtypeName;
+                    if (!_missing.ContainsKey(subtype))
+                        continue;
+                    _available.TryGetValue(subtype, out int before);
+                    _available[subtype] = before + item.Amount.ToIntSafe();
+                }
+            }
         }
 
         /// <summary>A lost block needs all components, or the rest if someone started to build it again.</summary>

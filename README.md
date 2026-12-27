@@ -16,7 +16,7 @@ It lists the damaged and destroyed blocks of your ship on the right side of the 
 - Blocks that you have no access to, for example as a passenger on another player's ship, are listed with their type instead of their name.
 - Blocks that you grind down or remove are not listed. Unfinished blocks are not damage.
 - A destroyed block leaves the list as soon as the same block works again in the same place.
-- Below the damage, or beside it, the plugin adds up the components that are missing for the repair. That includes all components of the lost blocks and leaves out what is already in a block. Your inventory is not subtracted.
+- Below the damage, or beside it, the plugin adds up the components that are missing for the repair. That includes all components of the lost blocks and leaves out what is already in a block. Each line shows available / needed: orange while something is missing, green when there is enough. Your own inventory and all inventories of the ship that you have access to count as available, docked ships do not.
 - On foot the list stays visible up to 200 m from the ship. The last three ships are remembered.
 
 ## Keys
@@ -30,6 +30,7 @@ Key, length of the list and components (`ShowMaterials=false` hides them): `%App
 
 - Destroyed blocks are only known from the moment you first sat in the ship, and until you leave the world. On a server they are also forgotten when the ship gets out of sync range, because the game then removes it on your side.
 - Blocks on a rotor, piston or hinge part that is gone completely stay in the list after a rebuild, because the new part is another grid. The same can happen after a merge. Clear the list with Shift + Scroll Lock.
+- On a server the content of the ship's containers can be outdated, because the server only sends it while you have the terminal or a build menu open. Open the inventory in the terminal once to refresh it. Your own inventory is always up to date.
 
 ## How it works
 

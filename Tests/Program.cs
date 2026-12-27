@@ -28,13 +28,16 @@ internal static class Program
         Check("less damage last", rows[4].Name == "Reactor" && rows[4].Percent == 80);
         Check("counts", report.Count(DamageState.Damaged) == 3 && report.ArmorLost == 1 && report.ArmorDamaged == 1);
 
-        report.AddMaterial("Steel Plate", 20);
-        report.AddMaterial("Computer", 30);
-        report.AddMaterial("Steel Plate", 25);
-        report.AddMaterial("Motor", 0);
-        List<KeyValuePair<string, int>> materials = report.GetMaterials();
-        Check("materials", materials.Count == 2 && materials[0].Key == "Steel Plate" && materials[0].Value == 45 &&
-                           materials[1].Value == 30);
+        report.AddMaterial("Steel Plate", 100, 200);
+        report.AddMaterial("Computer", 30, 10);
+        report.AddMaterial("Display", 5, 0);
+        report.AddMaterial("Computer", 15, 5);
+        report.AddMaterial("Motor", 0, 7);
+        List<MaterialRow> materials = report.GetMaterials();
+        Check("materials", materials.Count == 3 && materials[0].Name == "Computer" && materials[0].Needed == 45 &&
+                           materials[0].Available == 15 && materials[0].Missing == 30);
+        Check("covered materials last", materials[1].Name == "Display" && materials[2].Name == "Steel Plate" &&
+                                        materials[2].Missing == 0);
 
         var armor = new DamageReport();
         armor.Add("Armor", DamageState.Damaged, 0.4f, true);

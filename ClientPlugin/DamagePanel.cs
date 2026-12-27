@@ -28,6 +28,7 @@ namespace DamageOverview
         private static readonly Color Dim = new Color(150, 165, 175);
         private static readonly Color Red = new Color(255, 85, 75);
         private static readonly Color Orange = new Color(255, 160, 60);
+        private static readonly Color Green = new Color(120, 215, 120);
         private static readonly Color Yellow = new Color(240, 215, 95);
 
         private readonly MyGuiScreenHudSpace _hud;
@@ -37,7 +38,7 @@ namespace DamageOverview
 
         private DamageReport _report;
         private List<DamageRow> _rows;
-        private List<KeyValuePair<string, int>> _materials;
+        private List<MaterialRow> _materials;
         private string _title;
 
         public DamagePanel(MyGuiScreenHudSpace hud, int maxRows, bool showMaterials, Action<Exception> onError)
@@ -131,7 +132,11 @@ namespace DamageOverview
             Vector2 left = DrawBackground(position, 1 + shown + (hidden > 0 ? 1 : 0), alpha);
             DrawLine(ref left, Texts.Materials, Title, null, Title, alpha);
             for (int i = 0; i < shown; i++)
-                DrawLine(ref left, _materials[i].Key, Text, _materials[i].Value.ToString("N0"), Text, alpha);
+            {
+                MaterialRow row = _materials[i];
+                DrawLine(ref left, row.Name, Text, row.Available.ToString("N0") + " / " + row.Needed.ToString("N0"),
+                    row.Missing > 0 ? Orange : Green, alpha);
+            }
             if (hidden > 0)
                 DrawLine(ref left, Texts.More(hidden), Dim, null, Dim, alpha);
         }

@@ -171,7 +171,7 @@ namespace DamageOverview
             DamageReport shown = null;
             for (int i = 0; i < _ships.Count; i++)
             {
-                DamageReport report = _ships[i].CreateReport();
+                DamageReport report = _ships[i].CreateReport(_session.LocalCharacter);
                 blocks += _ships[i].BlockCount;
                 if (i == 0)
                     shown = report;
