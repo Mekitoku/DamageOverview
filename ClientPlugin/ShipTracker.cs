@@ -24,7 +24,7 @@ namespace DamageOverview
             public MySlimBlock Block;
             public MyCubeGrid Grid;
             public Vector3I Position;
-            public MyDefinitionId Definition;
+            public MyCubeBlockDefinition Definition;
             public string Name;
             public bool Armor;
             public DamageState State;
@@ -36,6 +36,11 @@ namespace DamageOverview
         private readonly Dictionary<MySlimBlock, LostBlock> _lost = new Dictionary<MySlimBlock, LostBlock>();
         private readonly List<MySlimBlock> _restored = new List<MySlimBlock>();
 
+        // Components for the repair by subtype, and the blocks that are already part of it.
+        private readonly Dictionary<string, int> _missing = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _missingInBlock = new Dictionary<string, int>();
+        private readonly HashSet<MySlimBlock> _rebuilding = new HashSet<MySlimBlock>();
+
         private int _tick;
         private int _lastDestruction = -CombatTicks - 1;
 
@@ -45,8 +50,11 @@ namespace DamageOverview
         private bool _reasonDismounted;
         private bool _reasonIsDamage;
 
-        public ShipTracker(MyShipController controller)
+        private readonly Action<Exception> _onError;
+
+        public ShipTracker(MyShipController controller, Action<Exception> onError)
         {
+            _onError = onError;
             Controller = controller;
             Anchor = controller.CubeGrid;
             UpdateGrids();
@@ -108,8 +116,13 @@ namespace DamageOverview
             UpdateLost();
 
             var report = new DamageReport();
+            _missing.Clear();
+            _rebuilding.Clear();
             foreach (LostBlock lost in _lost.Values)
+            {
                 report.Add(lost.Name, lost.State, 0f, lost.Armor);
+                AddMissing(lost);
+            }
 
             foreach (MyCubeGrid grid in _grids)
             {
@@ -121,10 +134,55 @@ namespace DamageOverview
                         continue;
 
                     report.Add(GetName(block), block.IsFunctional ? DamageState.Damaged : DamageState.Broken,
-                        block.Integrity / max, block.FatBlock == null);
+                        block.Integrity / max, IsArmor(block));
+                    if (!_rebuilding.Contains(block))
+                        AddMissing(block);
                 }
             }
+
+            foreach (KeyValuePair<string, int> pair in _missing)
+                report.AddMaterial(GetComponentName(pair.Key), pair.Value);
             return report;
+        }
+
+        /// <summary>A lost block needs all components, or the rest if someone started to build it again.</summary>
+        private void AddMissing(LostBlock lost)
+        {
+            MySlimBlock replacement = IsGone(lost.Grid) ? null : lost.Grid.GetCubeBlock(lost.Position);
+            if (replacement != null && replacement != lost.Block &&
+                replacement.BlockDefinition.Id == lost.Definition.Id)
+            {
+                if (_rebuilding.Add(replacement))
+                    AddMissing(replacement);
+                return;
+            }
+
+            foreach (MyCubeBlockDefinition.Component component in lost.Definition.Components)
+                AddMissing(component.Definition.Id.SubtypeName, component.Count);
+        }
+
+        private void AddMissing(MySlimBlock block)
+        {
+            // The game subtracts what is already in the block from the whole dictionary,
+            // so every block needs its own.
+            _missingInBlock.Clear();
+            block.GetMissingComponents(_missingInBlock);
+            foreach (KeyValuePair<string, int> pair in _missingInBlock)
+                AddMissing(pair.Key, pair.Value);
+        }
+
+        private void AddMissing(string subtype, int count)
+        {
+            _missing.TryGetValue(subtype, out int before);
+            _missing[subtype] = before + count;
+        }
+
+        private static string GetComponentName(string subtype)
+        {
+            var id = new MyDefinitionId(typeof(MyObjectBuilder_Component), subtype);
+            return MyDefinitionManager.Static.TryGetComponentDefinition(id, out MyComponentDefinition definition)
+                ? definition.DisplayNameText
+                : subtype;
         }
 
         public void Dispose()
@@ -213,14 +271,39 @@ namespace DamageOverview
 
                 MySlimBlock replacement = lost.Grid.GetCubeBlock(lost.Position);
                 if (replacement != null && replacement != lost.Block && replacement.IsFunctional &&
-                    replacement.BlockDefinition.Id == lost.Definition && _grids.Contains(lost.Grid))
+                    replacement.BlockDefinition.Id == lost.Definition.Id && _grids.Contains(lost.Grid))
                     _restored.Add(pair.Key);
             }
             foreach (MySlimBlock block in _restored)
                 _lost.Remove(block);
         }
 
+        // The game calls the two handlers while it removes or merges blocks. An error in there would crash it.
         private void OnBlockRemoved(MySlimBlock block)
+        {
+            try
+            {
+                HandleBlockRemoved(block);
+            }
+            catch (Exception e)
+            {
+                _onError(e);
+            }
+        }
+
+        private void OnGridMerge(MyCubeGrid remaining, MyCubeGrid merged)
+        {
+            try
+            {
+                HandleGridMerge(merged);
+            }
+            catch (Exception e)
+            {
+                _onError(e);
+            }
+        }
+
+        private void HandleBlockRemoved(MySlimBlock block)
         {
             // The event comes from the grid that loses the block, the block still belongs to it.
             MyCubeGrid grid = block.CubeGrid;
@@ -254,7 +337,7 @@ namespace DamageOverview
             _reasonIsDamage = false;
 
             var trace = new StackTrace(2, false);
-            for (int i = 0; i < trace.FrameCount && i < 16; i++)
+            for (int i = 0; i < trace.FrameCount && i < 17; i++)
             {
                 string method = trace.GetFrame(i).GetMethod()?.Name;
                 if (method == null)
@@ -271,7 +354,7 @@ namespace DamageOverview
             return _reasonIsDamage;
         }
 
-        private void OnGridMerge(MyCubeGrid remaining, MyCubeGrid merged)
+        private void HandleGridMerge(MyCubeGrid merged)
         {
             // The merged blocks get new positions, so it would never be noticed that they are repaired.
             _restored.Clear();
@@ -291,18 +374,27 @@ namespace DamageOverview
                 Block = block,
                 Grid = grid,
                 Position = block.Position,
-                Definition = block.BlockDefinition.Id,
+                Definition = block.BlockDefinition,
                 Name = GetName(block),
-                Armor = block.FatBlock == null,
+                Armor = IsArmor(block),
                 State = state
             };
         }
 
         private bool WasRecentlyHit() => _tick - _lastDestruction <= CombatTicks;
 
+        /// <summary>Unfinished armor has a FatBlock for its construction model, so that alone is not enough.</summary>
+        private static bool IsArmor(MySlimBlock block)
+        {
+            return block.FatBlock == null || block.BlockDefinition.BlockTopology == MyBlockTopology.Cube;
+        }
+
+        /// <summary>Names given by a player are only shown where the terminal of the game would show them too.</summary>
         private static string GetName(MySlimBlock block)
         {
-            string name = (block.FatBlock as MyTerminalBlock)?.CustomName?.ToString();
+            string name = block.FatBlock is MyTerminalBlock terminal && terminal.HasLocalPlayerAccess()
+                ? terminal.CustomName?.ToString()
+                : null;
             return string.IsNullOrWhiteSpace(name) ? block.BlockDefinition.DisplayNameText : name.Trim();
         }
 

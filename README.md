@@ -13,8 +13,10 @@ It lists the damaged and destroyed blocks of your ship on the right side of the 
 
 - The ship is the grid of your cockpit with its rotors, pistons and hinges, without anything docked by connector.
 - Armor is only counted, in the last line.
+- Blocks that you have no access to, for example as a passenger on another player's ship, are listed with their type instead of their name.
 - Blocks that you grind down or remove are not listed. Unfinished blocks are not damage.
 - A destroyed block leaves the list as soon as the same block works again in the same place.
+- Below the damage, or beside it, the plugin adds up the components that are missing for the repair. That includes all components of the lost blocks and leaves out what is already in a block. Your inventory is not subtracted.
 - On foot the list stays visible up to 200 m from the ship. The last three ships are remembered.
 
 ## Keys
@@ -22,11 +24,11 @@ It lists the damaged and destroyed blocks of your ship on the right side of the 
 - **Scroll Lock**: list on / off
 - **Shift + Scroll Lock**: forget the destroyed blocks
 
-Key and length of the list: `%AppData%\SpaceEngineers\DamageOverview.cfg`, created with the first start. Restart the game after a change.
+Key, length of the list and components (`ShowMaterials=false` hides them): `%AppData%\SpaceEngineers\DamageOverview.cfg`, created with the first start. Restart the game after a change.
 
 ## Limits
 
-- Destroyed blocks are only known from the moment you first sat in the ship, and until you leave the world.
+- Destroyed blocks are only known from the moment you first sat in the ship, and until you leave the world. On a server they are also forgotten when the ship gets out of sync range, because the game then removes it on your side.
 - Blocks on a rotor, piston or hinge part that is gone completely stay in the list after a rebuild, because the new part is another grid. The same can happen after a merge. Clear the list with Shift + Scroll Lock.
 
 ## How it works

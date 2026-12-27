@@ -8,7 +8,7 @@
     <PlatformTarget>x64</PlatformTarget>
     <AssemblyName>DamageOverview</AssemblyName>
     <RootNamespace>DamageOverview</RootNamespace>
-    <Version>1.0.0</Version>
+    <Version>1.1.1</Version>
     <DebugType>embedded</DebugType>
   </PropertyGroup>
 

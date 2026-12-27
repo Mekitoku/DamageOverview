@@ -17,6 +17,8 @@ namespace DamageOverview
 
         public static string Cleared => German ? "Liste der zerstörten Blöcke geleert" : "List of destroyed blocks cleared";
 
+        public static string Materials => German ? "Material zum Reparieren" : "Components for the repair";
+
         public static string More(int count) => German ? $"+ {count} weitere" : $"+ {count} more";
 
         public static string State(DamageRow row)

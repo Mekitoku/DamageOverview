@@ -11,6 +11,7 @@ namespace DamageOverview
 
         public string ToggleKey = DefaultKey;
         public int MaxRows = DefaultMaxRows;
+        public bool ShowMaterials = true;
 
         public static Settings Load(string path)
         {
@@ -24,7 +25,9 @@ namespace DamageOverview
                 "# Key names: https://learn.microsoft.com/dotnet/api/system.windows.forms.keys",
                 "ToggleKey=" + settings.ToggleKey,
                 "# Lines in the list, 3 to 30",
-                "MaxRows=" + settings.MaxRows
+                "MaxRows=" + settings.MaxRows,
+                "# Components needed for the repair, true or false",
+                "ShowMaterials=true"
             });
             return settings;
         }
@@ -44,6 +47,8 @@ namespace DamageOverview
                     settings.ToggleKey = value;
                 else if (name.Equals("MaxRows", StringComparison.OrdinalIgnoreCase) && int.TryParse(value, out int rows))
                     settings.MaxRows = Math.Max(3, Math.Min(30, rows));
+                else if (name.Equals("ShowMaterials", StringComparison.OrdinalIgnoreCase) && bool.TryParse(value, out bool show))
+                    settings.ShowMaterials = show;
             }
             return settings;
         }

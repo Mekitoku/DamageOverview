@@ -103,7 +103,7 @@ namespace DamageOverview
                 return;
 
             _hud = hud;
-            _panel = new DamagePanel(hud, _settings.MaxRows, Disable);
+            _panel = new DamagePanel(hud, _settings.MaxRows, _settings.ShowMaterials, Disable);
             hud.Elements.Add(_panel);
             _countdown = 0;
         }
@@ -125,7 +125,7 @@ namespace DamageOverview
                 selected.SetController(controller);
             }
             else
-                selected = new ShipTracker(controller);
+                selected = new ShipTracker(controller, Disable);
 
             _ships.Insert(0, selected);
             if (_ships.Count > MaxShips)

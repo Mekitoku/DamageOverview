@@ -28,6 +28,14 @@ internal static class Program
         Check("less damage last", rows[4].Name == "Reactor" && rows[4].Percent == 80);
         Check("counts", report.Count(DamageState.Damaged) == 3 && report.ArmorLost == 1 && report.ArmorDamaged == 1);
 
+        report.AddMaterial("Steel Plate", 20);
+        report.AddMaterial("Computer", 30);
+        report.AddMaterial("Steel Plate", 25);
+        report.AddMaterial("Motor", 0);
+        List<KeyValuePair<string, int>> materials = report.GetMaterials();
+        Check("materials", materials.Count == 2 && materials[0].Key == "Steel Plate" && materials[0].Value == 45 &&
+                           materials[1].Value == 30);
+
         var armor = new DamageReport();
         armor.Add("Armor", DamageState.Damaged, 0.4f, true);
         Check("armor only is not empty", !armor.IsEmpty);
@@ -39,6 +47,7 @@ internal static class Program
         Check("settings", settings.ToggleKey == "F8" && settings.MaxRows == 30);
         settings = Settings.Parse(new[] { "ToggleKey=", "MaxRows=x" });
         Check("settings fallback", settings.ToggleKey == Settings.DefaultKey && settings.MaxRows == Settings.DefaultMaxRows);
+        Check("settings materials", settings.ShowMaterials && !Settings.Parse(new[] { "ShowMaterials=False" }).ShowMaterials);
 
         Console.WriteLine(_failed == 0 ? "All tests passed" : _failed + " tests failed");
         return _failed == 0 ? 0 : 1;

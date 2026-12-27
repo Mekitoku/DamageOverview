@@ -32,6 +32,7 @@ namespace DamageOverview
         private readonly Dictionary<Tuple<string, DamageState>, DamageRow> _rows =
             new Dictionary<Tuple<string, DamageState>, DamageRow>();
 
+        private readonly Dictionary<string, int> _materials = new Dictionary<string, int>();
         private readonly int[] _blocks = new int[4];
         private readonly int[] _armor = new int[4];
 
@@ -72,6 +73,23 @@ namespace DamageOverview
                 .OrderBy(row => row.State)
                 .ThenBy(row => row.Percent)
                 .ThenBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+                .ToList();
+        }
+
+        public void AddMaterial(string name, int count)
+        {
+            if (count <= 0)
+                return;
+            _materials.TryGetValue(name, out int before);
+            _materials[name] = before + count;
+        }
+
+        /// <summary>The components for the repair, the biggest amount first.</summary>
+        public List<KeyValuePair<string, int>> GetMaterials()
+        {
+            return _materials
+                .OrderByDescending(material => material.Value)
+                .ThenBy(material => material.Key, StringComparer.CurrentCultureIgnoreCase)
                 .ToList();
         }
 
