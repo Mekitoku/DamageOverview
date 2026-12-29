@@ -27,5 +27,5 @@ Destroyed blocks are known from the moment you first sat in the ship. Client sid
   </SourceDirectories>
   <Runtimes>CLR</Runtimes>
 
-  <Commit>234b121ae98b0d671ac7ae0dfa996acffca3ef58</Commit>
+  <Commit>5f3f05e2b182bf86c77a39c7c6b8277f82ac8cc0</Commit>
 </PluginData>
