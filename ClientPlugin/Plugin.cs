@@ -103,7 +103,7 @@ namespace DamageOverview
                 return;
 
             _hud = hud;
-            _panel = new DamagePanel(hud, _settings.MaxRows, _settings.ShowMaterials, Disable);
+            _panel = new DamagePanel(hud, _settings.MaxRows, Disable);
             hud.Elements.Add(_panel);
             _countdown = 0;
         }
@@ -166,19 +166,21 @@ namespace DamageOverview
                 }
             }
 
+            bool visible = _ships.Count > 0 && !_hidden && IsNear(_ships[0]);
+
             // The other ships are updated as well, so that they notice parts that broke off.
             int blocks = 0;
             DamageReport shown = null;
             for (int i = 0; i < _ships.Count; i++)
             {
-                DamageReport report = _ships[i].CreateReport(_session.LocalCharacter);
+                DamageReport report = _ships[i].CreateReport(_session.LocalCharacter,
+                    i == 0 && visible && _settings.ShowMaterials);
                 blocks += _ships[i].BlockCount;
                 if (i == 0)
                     shown = report;
             }
             _countdown = Math.Min(MaxInterval, MinInterval + blocks / BlocksPerTick);
 
-            bool visible = shown != null && !_hidden && IsNear(_ships[0]);
             _panel.SetReport(visible ? _ships[0].Name : null, visible ? shown : null);
         }
 

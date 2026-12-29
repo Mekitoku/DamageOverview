@@ -30,6 +30,7 @@ namespace DamageOverview
             public string Name;
             public bool Armor;
             public DamageState State;
+            public int Tick;
         }
 
         private readonly HashSet<MyCubeGrid> _grids = new HashSet<MyCubeGrid>();
@@ -37,6 +38,8 @@ namespace DamageOverview
         private readonly List<MyCubeGrid> _left = new List<MyCubeGrid>();
         private readonly Dictionary<MySlimBlock, LostBlock> _lost = new Dictionary<MySlimBlock, LostBlock>();
         private readonly List<MySlimBlock> _restored = new List<MySlimBlock>();
+        private readonly Dictionary<(MyCubeGrid, Vector3I, MyDefinitionId), LostBlock> _places =
+            new Dictionary<(MyCubeGrid, Vector3I, MyDefinitionId), LostBlock>();
 
         // Components for the repair by subtype, and the blocks that are already part of it.
         private readonly Dictionary<string, int> _missing = new Dictionary<string, int>();
@@ -114,7 +117,8 @@ namespace DamageOverview
         }
 
         /// <param name="character">Its inventory counts as available, can be null.</param>
-        public DamageReport CreateReport(MyCharacter character)
+        /// <param name="materials">Adds the components for the repair, which takes longer.</param>
+        public DamageReport CreateReport(MyCharacter character, bool materials)
         {
             UpdateGrids();
             UpdateLost();
@@ -125,7 +129,8 @@ namespace DamageOverview
             foreach (LostBlock lost in _lost.Values)
             {
                 report.Add(lost.Name, lost.State, 0f, lost.Armor);
-                AddMissing(lost);
+                if (materials)
+                    AddMissing(lost);
             }
 
             foreach (MyCubeGrid grid in _grids)
@@ -139,10 +144,13 @@ namespace DamageOverview
 
                     report.Add(GetName(block), block.IsFunctional ? DamageState.Damaged : DamageState.Broken,
                         block.Integrity / max, IsArmor(block));
-                    if (!_rebuilding.Contains(block))
+                    if (materials && !_rebuilding.Contains(block))
                         AddMissing(block);
                 }
             }
+
+            if (!materials)
+                return report;
 
             UpdateAvailable(character);
             foreach (KeyValuePair<string, int> pair in _missing)
@@ -154,8 +162,8 @@ namespace DamageOverview
         }
 
         /// <summary>
-        /// Counts the components of the player and the ship. On a client of a server the content of the
-        /// ship can be old: the server only sends it while the player has the terminal open.
+        /// Counts the components of the player and the ship. A server sends changes of the ship's
+        /// inventories to all players who have the ship loaded, so they arrive with a short delay.
         /// </summary>
         private void UpdateAvailable(MyCharacter character)
         {
@@ -307,10 +315,11 @@ namespace DamageOverview
             }
         }
 
-        /// <summary>Removes the blocks that were built again or came back with their part of the ship.</summary>
+        /// <summary>Removes the blocks that were built again or came back with their part of the ship, and duplicates.</summary>
         private void UpdateLost()
         {
             _restored.Clear();
+            _places.Clear();
             foreach (KeyValuePair<MySlimBlock, LostBlock> pair in _lost)
             {
                 LostBlock lost = pair.Value;
@@ -320,6 +329,18 @@ namespace DamageOverview
                 {
                     _restored.Add(pair.Key);
                     continue;
+                }
+
+                // A block that was destroyed again during its repair is only missing once.
+                var place = (lost.Grid, lost.Position, lost.Definition.Id);
+                if (!_places.TryGetValue(place, out LostBlock other))
+                    _places.Add(place, lost);
+                else if (other.Tick > lost.Tick)
+                    _restored.Add(lost.Block);
+                else
+                {
+                    _restored.Add(other.Block);
+                    _places[place] = lost;
                 }
 
                 if (IsGone(lost.Grid))
@@ -332,6 +353,7 @@ namespace DamageOverview
             }
             foreach (MySlimBlock block in _restored)
                 _lost.Remove(block);
+            _places.Clear();
         }
 
         // The game calls the two handlers while it removes or merges blocks. An error in there would crash it.
@@ -433,7 +455,8 @@ namespace DamageOverview
                 Definition = block.BlockDefinition,
                 Name = GetName(block),
                 Armor = IsArmor(block),
-                State = state
+                State = state,
+                Tick = _tick
             };
         }
 

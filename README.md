@@ -30,7 +30,7 @@ Key, length of the list and components (`ShowMaterials=false` hides them): `%App
 
 - Destroyed blocks are only known from the moment you first sat in the ship, and until you leave the world. On a server they are also forgotten when the ship gets out of sync range, because the game then removes it on your side.
 - Blocks on a rotor, piston or hinge part that is gone completely stay in the list after a rebuild, because the new part is another grid. The same can happen after a merge. Clear the list with Shift + Scroll Lock.
-- On a server the content of the ship's containers can be outdated, because the server only sends it while you have the terminal or a build menu open. Open the inventory in the terminal once to refresh it. Your own inventory is always up to date.
+- On a server, changes in the ship's containers can arrive a few seconds late.
 
 ## How it works
 

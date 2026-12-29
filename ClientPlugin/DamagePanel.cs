@@ -34,19 +34,17 @@ namespace DamageOverview
         private readonly MyGuiScreenHudSpace _hud;
         private readonly Action<Exception> _onError;
         private readonly int _maxRows;
-        private readonly bool _showMaterials;
 
         private DamageReport _report;
         private List<DamageRow> _rows;
         private List<MaterialRow> _materials;
         private string _title;
 
-        public DamagePanel(MyGuiScreenHudSpace hud, int maxRows, bool showMaterials, Action<Exception> onError)
+        public DamagePanel(MyGuiScreenHudSpace hud, int maxRows, Action<Exception> onError)
             : base(size: Vector2.Zero, isActiveControl: false)
         {
             _hud = hud;
             _maxRows = maxRows;
-            _showMaterials = showMaterials;
             _onError = onError;
         }
 
@@ -55,7 +53,7 @@ namespace DamageOverview
         {
             _report = report == null || report.IsEmpty ? null : report;
             _rows = _report?.GetRows();
-            _materials = _showMaterials ? _report?.GetMaterials() : null;
+            _materials = _report?.GetMaterials();
             _title = Texts.Title + (string.IsNullOrEmpty(ship) ? "" : ": " + ship);
         }
 
